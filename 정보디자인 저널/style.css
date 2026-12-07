@@ -1,0 +1,815 @@
+/* 밀착취재 : 홍대병
+   색과 글자 값은 전부 이 맨 위 변수에 있다. 화면 요소는 변수만 참조한다. */
+:root {
+  /* 색 */
+  --bg: #CBCECD;           /* 회색 문서 */
+  --ink: #1A1C1C;          /* 글자와 선 */
+  --hl: #FFE53B;           /* 형광펜 */
+  --hot: rgba(226, 52, 38, .6); /* 빨간 형광펜: 답에서 센 말, 감정이 드러난 말. 글자가 비치도록 반투명 */
+  --hl-h: 45%;             /* 답에 칠하는 형광펜 높이 (글줄 아래쪽부터) */
+  /* 타이틀 화면 */
+  --paper: #F2F2F0;        /* 밝은 바탕 */
+  --portrait: url(assets/title-portrait.jpg);   /* 흑백 인물 클로즈업 (생성한 이미지, 실제 인물 아님) */
+  --zoom: 2.4;            /* 얼굴을 얼마나 확대할지 (1 = 사진 전체가 화면 높이에 맞음). 턱과 목이 화면 밖으로 나간다 */
+  --eyes-img: .41;         /* 사진 안에서 눈의 높이 */
+  --eyes: .43;             /* 화면에서 눈이 놓이는 높이. 띠의 가운데가 여기에 온다 */
+  --title-size: 6.7vw;   /* 제목 글자 크기 (늘이기 전). 한 줄이 화면 폭을 거의 채운다 */
+  --title-font: 400 var(--title-size)/1 'Black Han Sans', var(--person);   /* 제목 글꼴 */
+  --title-ink: var(--ink);   /* 제목 글자 색 */
+  --band-bg: var(--paper);   /* 제목 띠의 색 */
+  --title-gap: calc(var(--title-size) * .14);   /* 제목 두 줄 사이 */
+  --title-track: -.045em;  /* 제목 자간 */
+  --words-wait: 1s;        /* 맺는 말: 빈 화면으로 두는 시간 */
+  --words-fade: 2.2s;      /* 맺는 말: 한 문장이 떠오르는 시간 */
+  --words-gap: 1.8s;       /* 맺는 말: 문장 사이의 간격 */
+  --guide: .5;             /* 지우개 안내 문구의 진하기 (연하게, 깜빡인다) */
+  --title-tall: 2.5;       /* 세로로 얼마나 늘일지 */
+  --final-tall: 1.35;      /* 마지막 질문을 세로로 얼마나 늘일지 */
+  --ink-h: .79;            /* Black Han Sans에서 글자가 실제로 차지하는 높이 (글자 크기 1 기준). 띠 안 세로 가운데 맞춤에 쓴다 */
+  --title-line: calc(var(--title-size) * var(--ink-h) * var(--title-tall));   /* 제목 한 줄의 높이 */
+  --band-h: calc(var(--title-line) + var(--title-size) * .36);   /* 띠의 높이: 글자 위아래로 같은 여백을 조금만 */
+  --portrait-show: .82;    /* 인물의 진하기. 너무 또렷하면 안 된다 */
+  --portrait-blur: 1.6px;  /* 인물의 흐림 */
+  --portrait-grain: .5;    /* 인물 위 필름 입자 */
+  --noise: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  --follow: .7s;           /* 대화가 쌓이며 화면이 따라가는 시간 */
+  --tile: 72px;            /* 관계도 삽화 조각의 한 변 */
+  --wire: #C8372B;         /* 관계도의 선과 낱말. 강조색 빨강 하나 */
+  --pict: 76px;            /* 본문 픽토그램의 높이 */
+  --bar-h: 14px;           /* 본문 막대그래프의 막대 굵기 */
+  --line-soft: rgba(17, 18, 18, .16);   /* 그래프 위아래의 가는 선 */
+  --black: #0C0D0D;        /* 검정 면: 인트로, 타이틀, 챕터 브릿지, 마지막 질문 */
+  /* 가까이서: 배경에 깔리는 흐린 얼굴 그림자 */
+  --face: .2;              /* 진하기. 글보다 먼저 보이면 안 된다 */
+  --face-blur: 14px;       /* 흐림 */
+  --face-size: 118vh;      /* 크기 */
+  --face-close: 1.7;       /* 속의 말이 드러났을 때 사람이 다가오는 정도 (배) */
+  --face-fade: 1.4s;       /* 배경이 바뀌는 시간 */
+  --face-ghost: .2;        /* 브릿지(검정 면)에 뜨는 밝은 잔상의 진하기 */
+
+  /* 영화 화면: 인트로, 타이틀, 브릿지, 닫는 화면 */
+  --bars: 9vh;             /* 위아래 띠(레터박스)의 높이 */
+  --flash: 0;              /* 컷이 바뀔 때 번쩍이는 세기. 0이면 끈다 (켜려면 .1쯤) */
+  --push: 1.03;           /* 화면이 떠 있는 동안 글이 천천히 다가오는 정도 */
+  --fx: .5;                /* 브릿지 글자 효과(떨림, 지지직, 깜빡임)의 세기. 0이면 끈다 */
+  --fx-tint: #9db7c6;      /* 지지직거릴 때 어긋나 보이는 글자의 색 (차가운 푸른 기) */
+/* 인트로: TV 다큐 화면. 어두운 화면에 흑백 사진이 깔리고, 주사선이 덮인다 (색기는 없다) */
+  --tv-bg: #0E0F0F;        /* 화면 바탕 */
+  --tv-glow: #2A2C2C;      /* 화면 가운데의 밝은 기 */
+  --tv-ink: #ECEDEC;       /* 글자 */
+  --tv-halo: rgba(255, 255, 255, .3);   /* 글자 둘레의 번짐 */
+  --tv-photo: .42;         /* 배경 사진의 진하기. 글보다 먼저 보이면 안 된다 */
+  --tv-line: rgba(0, 0, 0, .28);         /* 주사선 */
+  --tv-off: 1.7s;          /* TV가 꺼지는 전환의 길이 */
+  --head: 15px;            /* 숫자 그림의 사람 한 명 너비 */
+  --person-shape: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 22'%3E%3Ccircle cx='5' cy='3.4' r='3.2'/%3E%3Cpath d='M1 22V11.5a4 4 0 0 1 8 0V22z'/%3E%3C/svg%3E");
+  --pencil: rgba(26, 28, 28, .55);   /* 겉의 말: 연필로 적은 듯 흐리다 */
+  --eraser-cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='48' height='48'%3E%3Ccircle cx='24' cy='24' r='22' fill='rgba(255,255,255,.35)' stroke='%231A1C1C' stroke-width='1.5'/%3E%3C/svg%3E") 24 24;   /* 지우개: 둥근 원 */
+  --final-size: min(8vw, 17vh);   /* 마지막 질문의 글자 크기 (늘이기 전). 한 줄이 화면 폭을 거의 채운다 */
+  --heading-track: -.04em; /* "그들이 홍대병이 될 수밖에 없었던 이유." 제목의 자간 */
+  --type: 48ms;            /* 타자 한 글자 치는 간격 */
+  --meme-paper: #FFFFFF;   /* 밈 캡처의 종이 */
+  --meme-gap: .4s;         /* 밈이 한 장씩 놓이는 간격 */
+  --past: .5;              /* 가까이서: 지난 말이 흐려지는 정도 */
+  --grain: .22;            /* 입자 세기 */
+
+  /* 배경의 공기: 초점이 나간 빛과 그림자가 은은하게 깔린다 */
+  --light: rgba(255, 255, 255, .42);   /* 창으로 든 빛 */
+  --shade: rgba(26, 28, 28, .13);      /* 그림자 */
+  --tint: rgba(84, 112, 130, .16);     /* 차가운 푸른 기 (노란기는 쓰지 않는다) */
+  --air: 1;                /* 공기 전체의 세기. 0이면 민무늬 */
+  --air-dark: .2;          /* 검정 면에서의 세기 */
+  --air-blur: 44px;        /* 흐림 */
+
+  /* 글꼴: 누가 말하는가 */
+  --author: 'Noto Serif KR', serif;       /* 저자(제작진) */
+  --person: 'Noto Sans KR', sans-serif;   /* 대화 속의 사람 */
+  --meta: 'IBM Plex Sans KR', sans-serif; /* 구조 정보 */
+
+  /* 크기와 굵기: 다섯 단계. 이 밖의 크기는 만들지 않는다 */
+  --l1-size: 72px;  --l1-weight: 900;  --l1-lh: 1.2;
+  --l2-size: 30px;  --l2-weight: 700;  --l2-lh: 1.5;
+  --l3-size: 20px;  --l3-weight: 400;  --l3-lh: 1.8;   --q-weight: 400;  --a-weight: 700;   /* 대화: 강조되는 쪽은 답이다 */
+  --l4-size: 15px;  --l4-weight: 600;  --l4-lh: 1.3;
+  --l5-size: 13px;  --l5-weight: 400;  --l5-lh: 1.6;
+
+  /* 자리 */
+  --pad: 72px;             /* 화면 좌우 여백 */
+  --measure: 30em;         /* 읽는 글 한 줄 (한글 25~32자) */
+  --talk-width: 1040px;    /* 대화가 놓이는 폭 */
+
+  /* 움직임 */
+  --appear: .9s;           /* 글이 나타나는 시간: 아래에서 조금 올라오며 또렷해진다 */
+  --leave: .45s;           /* 글이 사라지는 시간: 조금 떠오르며 흐려진다 */
+  --rise: 14px;            /* 나타나고 사라질 때 움직이는 거리 */
+  --soft: 5px;             /* 나타나기 전과 사라질 때의 흐림 */
+  --ease: cubic-bezier(.2, .7, .2, 1);
+}
+
+@media (max-width: 768px) {
+  :root { --zoom: 1.3; }   /* 좁은 화면에서는 덜 확대해야 얼굴이 얼굴로 보인다 */
+  :root {
+    --l1-size: 34px;
+    --l2-size: 22px;
+    --l3-size: 17px;
+    --l4-size: 13px;
+    --l5-size: 12px;
+    --pad: 22px;
+    --head: 9px;
+    --final-size: 15vw;    /* 좁은 화면에서는 두 줄로 */
+  }
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { overflow-x: clip; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  word-break: keep-all;
+  overflow-wrap: anywhere;
+  text-wrap: pretty;   /* 마지막 줄에 낱말 하나만 남지 않게 */
+}
+
+/* ── 글자: 단계(l1~l5) × 목소리(author, person, meta) ── */
+.l1 { font-size: var(--l1-size); font-weight: var(--l1-weight); line-height: var(--l1-lh); }
+.l2 { font-size: var(--l2-size); font-weight: var(--l2-weight); line-height: var(--l2-lh); }
+.l3 { font-size: var(--l3-size); font-weight: var(--l3-weight); line-height: var(--l3-lh); }
+.l4 { font-size: var(--l4-size); font-weight: var(--l4-weight); line-height: var(--l4-lh); }
+.l5 { font-size: var(--l5-size); font-weight: var(--l5-weight); line-height: var(--l5-lh); }
+.author { font-family: var(--author); }
+.person { font-family: var(--person); }
+.meta   { font-family: var(--meta); }
+sup { font: var(--l5-weight) var(--l5-size)/0 var(--meta); vertical-align: super; }
+
+/* 형광펜: 스타일만 있다. content.js에서 글을 ==이렇게== 감싸면 그어진다 */
+mark {
+  color: inherit;
+  background: linear-gradient(transparent 55%, var(--hl) 55%);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+
+/* 답에서 센 말, 감정이 드러난 말: 말이 나타난 뒤에 빨간 형광펜이 왼쪽에서 오른쪽으로 칠해진다. content.js에서 글을 __이렇게__ 감싼다 */
+u {
+  text-decoration: none;
+  background: linear-gradient(var(--hot), var(--hot)) no-repeat 0 100% / 0% var(--hl-h);
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+}
+.shown u { background-size: 100% var(--hl-h); transition: background-size .8s var(--ease) calc(var(--appear) * .7); }
+
+/* 비어 있는 자리 */
+.slot {
+  display: inline-block;
+  padding: .5em 1.2em;
+  border: 1px dashed;
+  opacity: .6;
+}
+
+/* ── 입자: 화면에 고정된 한 겹. 구간마다 끊기지 않는다 ── */
+body::before, #stage::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  pointer-events: none;
+  background: var(--noise);
+}
+body::before { opacity: var(--grain); mix-blend-mode: multiply; animation: grain 2s steps(1) infinite; }
+/* 필름처럼 입자가 아주 조금씩 떨린다 */
+@keyframes grain { 0% { background-position: 0 0; } 25% { background-position: -70px 40px; } 50% { background-position: 50px -90px; } 75% { background-position: -30px -50px; } }
+/* 검정 면에서는 같은 입자를 밝게 얹는다 */
+#stage::after { position: absolute; opacity: 0; mix-blend-mode: screen; }
+#stage.dark::after { opacity: calc(var(--grain) * .45); }
+
+/* ── 고정 화면 ─────────────────────────────────── */
+#stage {
+  position: sticky;
+  top: 0;
+  height: 100vh;
+  height: 100svh;
+  overflow: hidden;
+  background: var(--bg);
+  color: var(--ink);
+}
+#stage { transition: background-color var(--leave) ease, color var(--leave) ease; }
+#stage.dark { background: var(--black); color: var(--bg); }
+
+/* ── 공기: 판 뒤에 깔리는 흐린 층 두 겹. 아주 느리게 흘러서 사진 한 장이 초점 밖에 있는 것처럼 보인다 ── */
+#air { position: absolute; inset: 0; overflow: hidden; pointer-events: none; opacity: var(--air); transition: opacity var(--leave) ease; }
+#stage.dark #air { opacity: calc(var(--air) * var(--air-dark)); }
+#air > * { position: absolute; inset: -12%; will-change: transform; }
+/* 뒤쪽 겹: 넓게 번진 밝기와 색감 */
+.air-far {
+  background:
+    radial-gradient(58% 52% at 18% 12%, var(--light), transparent 72%),
+    radial-gradient(46% 58% at 88% 84%, var(--shade), transparent 72%),
+    radial-gradient(42% 44% at 74% 18%, var(--tint), transparent 70%),
+    radial-gradient(50% 40% at 30% 92%, var(--tint), transparent 72%);
+  transform: translateY(calc(var(--scroll, 0) * -3%));
+  animation: air-far 80s ease-in-out infinite alternate;
+}
+/* 앞쪽 겹: 창틀로 든 빛과 구석의 그늘 */
+.air-near {
+  filter: blur(var(--air-blur));
+  transform: translateY(calc(var(--scroll, 0) * -7%));
+  animation: air-near 110s ease-in-out infinite alternate;
+}
+.air-near svg { width: 100%; height: 100%; display: block; }
+.air-near .lit { fill: var(--light); }
+.air-near .dim { fill: var(--shade); }
+@keyframes air-far { to { translate: 3% -2%; scale: 1.06; } }
+@keyframes air-near { to { translate: -4% 2.5%; rotate: 1.2deg; } }
+
+/* ── 가까이서의 배경: 인터뷰이의 흐린 얼굴 그림자. 움직이지 않고, 사람이 바뀌면 그냥 바뀐다 ── */
+#faces { position: absolute; inset: 0; overflow: hidden; pointer-events: none; transition: opacity var(--leave) ease; }
+.face {
+  position: absolute;
+  top: 50%;
+  width: var(--face-size);
+  aspect-ratio: 1;
+  translate: 0 -46%;
+  background: center / cover no-repeat;
+  mix-blend-mode: multiply;            /* 사진의 흰 바탕은 사라지고 그림자만 얹힌다 */
+  filter: blur(var(--face-blur));
+  -webkit-mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+  mask-image: radial-gradient(closest-side, #000 62%, transparent 100%);
+  opacity: 0;
+  transition: opacity var(--face-fade) ease, scale 2.4s cubic-bezier(.2, .6, .2, 1);
+}
+#stage.close .face { scale: var(--face-close); }
+.face.on { opacity: var(--face); }
+/* 검정 면에서는 같은 사진을 뒤집어 밝은 잔상으로 띄운다 */
+.face.ghost { filter: invert(1) blur(var(--face-blur)); mix-blend-mode: screen; }
+.face.ghost.on { opacity: var(--face-ghost); }
+/* 인터뷰이마다 왼쪽, 오른쪽을 번갈아 */
+.face.right { right: calc(var(--face-size) * -.2); }
+.face.left { left: calc(var(--face-size) * -.2); transform: scaleX(-1); }
+
+/* ── 멀리서의 화면: 얼굴은 없다. 사람들의 말 한 줄과 인물 자막만 넓은 여백 속에 작게 놓인다 ── */
+#row {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  justify-content: center;
+  align-items: flex-start;
+  gap: clamp(14px, 6vw, 110px);
+  padding: 52vh var(--pad) 0;
+  opacity: 0;
+  transition: opacity var(--leave) ease;
+}
+#stage.wide #row { opacity: 1; transition: opacity var(--face-fade) ease var(--leave); }
+.someone { flex: 0 1 200px; min-width: 0; text-align: center; }
+.someone .l4 { margin-top: .5rem; opacity: .7; }
+
+/* 장면 하나가 화면 하나 */
+.scene {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.4rem;
+  padding: 12vh var(--pad);
+  text-align: center;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+}
+.scene.on { opacity: 1; visibility: visible; pointer-events: auto; }
+/* 사라짐: 앞 장면의 글 전체가 조금 떠오르며 흐려진 뒤에 다음 글이 나온다 */
+.scene.leaving {
+  visibility: visible;
+  opacity: 0;
+  transform: translateY(calc(var(--rise) * -.6));
+  filter: blur(var(--soft));
+  transition: opacity var(--leave) ease, transform var(--leave) ease, filter var(--leave) ease;
+}
+
+/* 나타남: 모든 글이 같은 방식으로, 아래에서 조금 올라오며 또렷해진다.
+   되돌아갈 때는 같은 길로 짧게 사라진다 */
+[data-at], #essay > * {
+  opacity: 0;
+  transform: translateY(var(--rise));
+  filter: blur(var(--soft));
+  transition: opacity var(--leave) ease, transform var(--leave) ease, filter var(--leave) ease;
+}
+[data-at].shown, #essay > .shown {
+  opacity: 1;
+  transform: none;
+  filter: none;
+  transition: opacity var(--appear) var(--ease), transform var(--appear) var(--ease), filter var(--appear) var(--ease);
+}
+[data-at].shown.late { transition-delay: .35s; }   /* 한 박자 늦게 붙는 작은 글 */
+/* 다시 들어온 장면은 숨긴 상태로 즉시 되돌린다 (그래야 처음처럼 나타난다) */
+.scene.reset [data-at], .scene.reset .w { transition: none !important; }
+/* 새 장면의 글은 앞 장면이 사라질 때까지 기다린다 */
+.scene.entering [data-at].shown { transition-delay: var(--leave); }
+.scene.entering [data-at].shown.late { transition-delay: calc(var(--leave) + .35s); }
+
+/* 현재 위치 표시 */
+#where { position: absolute; left: var(--pad); bottom: 28px; z-index: 5; opacity: .7; transition: opacity var(--leave) ease; }
+#where.swap, #stage.bridge #where { opacity: 0; }
+
+/* ── 영화 화면 ─────────────────────────────────── */
+/* 조명: 검정 면 가운데가 조금 밝고 가장자리는 어둡다. 영사기처럼 가끔 깜빡인다 */
+#spot {
+  position: absolute; inset: 0; pointer-events: none; opacity: 0;
+  transition: opacity var(--leave) ease;
+  background:
+    radial-gradient(ellipse 62% 56% at 50% 47%, rgba(255, 255, 255, .09), transparent 70%),
+    radial-gradient(ellipse 120% 100% at 50% 50%, transparent 52%, rgba(0, 0, 0, .6));
+}
+#stage.dark #spot { opacity: 1; animation: flicker 6s steps(1) infinite; }
+@keyframes flicker { 0%, 9%, 43%, 80% { opacity: 1; } 7% { opacity: .95; } 41% { opacity: .97; } 78% { opacity: .93; } }
+/* 위아래 띠: 영화 화면에서 닫히고, 인터뷰가 시작되면 열린다 */
+.bar { position: absolute; left: 0; right: 0; height: var(--bars); background: #000; z-index: 3; transition: translate 1s var(--ease); }
+.bar.top { top: 0; translate: 0 -101%; }
+.bar.bottom { bottom: 0; translate: 0 101%; }
+#stage.cine:not(.bridge):not(.tv) .bar { translate: 0 0; }   /* 인트로(TV 화면)에는 띠가 없다 */
+/* 인트로가 얼마나 흘렀는지: 아래 띠 위의 가는 선 */
+#reel {
+  position: absolute; left: 0; right: 0; bottom: var(--bars); height: 1px; z-index: 3;
+  background: var(--bg); opacity: 0;
+  transform-origin: 0 50%; transform: scaleX(var(--reel, 0));
+  transition: transform .7s var(--ease), opacity var(--leave) ease;
+}
+#stage.reel #reel { opacity: .4; }
+/* 컷이 바뀌는 순간의 번쩍임 */
+#flash { position: absolute; inset: 0; z-index: 4; background: #fff; opacity: 0; pointer-events: none; }
+#flash.go { animation: flash .38s ease-out; }
+@keyframes flash { from { opacity: var(--flash); } to { opacity: 0; } }
+/* 화면이 떠 있는 동안 글이 아주 천천히 다가온다 */
+:is(.intro-cut, .title, .bridge):is(.on, .leaving) > * { animation: push 14s linear forwards; }
+@keyframes push { from { scale: 1; } to { scale: var(--push); } }
+
+/* ── 인트로 ────────────────────────────────────── */
+/* 숫자를 그림으로: 큰 숫자 26 / 48, 그 아래 사람 48명이 두 줄로 서 있고 26명이 차례로 밝아진다 */
+.tally { display: flex; flex-direction: column; align-items: center; gap: 1rem; margin: .4rem 0 .2rem; }
+.tally .frac { line-height: 1; text-shadow: 0 1px 3px rgba(0, 0, 0, .6); }
+.tally .frac span { opacity: .45; }
+.heads { display: grid; grid-template-columns: repeat(24, var(--head)); gap: 8px 5px; }
+.heads i {
+  width: var(--head); aspect-ratio: 10 / 22; background: currentColor; opacity: .4;
+  -webkit-mask: var(--person-shape) center / contain no-repeat; mask: var(--person-shape) center / contain no-repeat;
+  transition: opacity var(--leave) ease;
+}
+.tally.shown .heads i.hit { opacity: 1; transition: opacity .25s linear calc(var(--leave) + .8s + var(--i) * 70ms); }
+
+.intro-cut p { max-width: 22em; }
+.intro-cut p.l5 { max-width: none; }   /* 주석은 한 줄로 */
+
+/* TV 화면: 어두운 바탕, 가운데가 조금 밝다 */
+#stage.tv { background: radial-gradient(ellipse 85% 75% at 50% 48%, var(--tv-glow), var(--tv-bg) 78%); color: var(--tv-ink); }
+#stage.tv #air { opacity: 0; }   /* 창으로 든 빛은 TV 화면에 없다 */
+#stage.tv .intro-cut p { text-shadow: 0 0 .55em var(--tv-halo), 0 1px 2px rgba(0, 0, 0, .6); }
+/* 배경 사진: 컷마다 한 장. 어두운 화면에 비쳐 보이고 아주 천천히 다가온다 */
+#backdrop { position: absolute; inset: 0; pointer-events: none; }
+.shot { position: absolute; inset: 0; background: 50% 50% / cover no-repeat; opacity: 0; filter: contrast(1.15); transition: opacity 1.2s ease; }
+#stage.tv .shot.on { opacity: var(--tv-photo); animation: creep 24s linear forwards; }
+@keyframes creep { from { scale: 1; } to { scale: 1.08; } }
+/* 주사선과 화면 가장자리의 어둠, 위에서 아래로 천천히 지나가는 밝은 띠 */
+#scan {
+  position: absolute; inset: 0; z-index: 3; pointer-events: none; opacity: 0; overflow: hidden;
+  transition: opacity var(--leave) ease;
+  background:
+    repeating-linear-gradient(to bottom, transparent 0 2px, var(--tv-line) 2px 3px),
+    radial-gradient(ellipse 110% 100% at 50% 50%, transparent 55%, rgba(0, 0, 0, .55));
+}
+#stage.tv #scan { opacity: 1; }
+#scan::after { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 22%; background: linear-gradient(transparent, rgba(255, 255, 255, .05), transparent); translate: 0 -100%; }
+#stage.tv #scan::after { animation: hum 7s linear infinite; }
+@keyframes hum { to { translate: 0 560%; } }
+
+/* 타자: 한 글자씩 찍히고, 찍는 자리에 커서가 따라간다. 다 치면 끝에서 깜빡인다 */
+.intro-cut .typed[data-at] { transform: none; filter: none; }
+.typed .ch { opacity: 0; }
+.typed.shown .ch {
+  opacity: 1; --t: calc(var(--leave) + .5s + var(--i) * var(--type));
+  transition: opacity 0s linear var(--t);
+  animation: key var(--type) steps(1) var(--t);
+}
+.typed.shown .ch:last-child { animation: caret 1s steps(1) infinite var(--t); }
+@keyframes key { from, to { box-shadow: .12em 0 0 currentColor; } }
+@keyframes caret { 0%, 50% { box-shadow: .12em 0 0 currentColor; } 51%, 100% { box-shadow: none; } }
+
+/* 인용 컷: 말 두 줄이 화면 위아래 구석에 놓이고, 그 말을 두고 도는 밈과 기사가 캡처처럼 겹쳐 쌓인다 */
+.memes [class*='say-'] { position: absolute; z-index: 2; max-width: 80%; }
+.memes .say-0 { left: 8%; top: 15%; text-align: left; }
+.memes .say-1 { right: 8%; bottom: 15%; text-align: right; }
+.meme {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w); rotate: var(--r);
+  display: flex; flex-direction: column; text-align: left;
+  background: var(--meme-paper); color: var(--ink); text-shadow: none;
+  font: var(--l5-weight) var(--l5-size)/var(--l5-lh) var(--person);
+  box-shadow: 0 14px 40px rgba(0, 0, 0, .5);
+}
+.memes .meme[data-at].shown { transition-delay: calc(var(--leave) + .6s + var(--i) * var(--meme-gap)); }
+.meme img { display: block; width: 100%; }
+.meme strong { font-weight: 700; }
+.meme-post { --x: 5%; --y: 30%; --w: 264px; --r: -2deg; padding: 14px 16px 16px; gap: .15em; }
+.meme-post .m-head { display: grid; grid-template-columns: 30px 1fr; gap: 5px 9px; margin-bottom: .6em; }
+.meme-post .m-head i { grid-row: span 2; width: 30px; height: 30px; background: var(--line-soft); }
+.meme-post .m-head b, .meme-post .m-head s { height: 9px; background: var(--line-soft); }   /* 이름과 올린 때는 가렸다 */
+.meme-post .m-head b { width: 46%; align-self: end; } .meme-post .m-head s { width: 64%; }
+.meme-card { --x: 19%; --y: 45%; --w: 300px; --r: 1.5deg; padding: 22px 16px; gap: .2em; text-align: center; }
+.meme-card .m-name { font: 700 var(--l3-size)/1.3 var(--person); color: var(--wire); }
+.meme-card .m-say { margin: .7em 0; font-weight: 700; }
+.meme-card .m-what { font-weight: 700; }
+.meme-photo { --x: 56%; --y: 13%; --w: 250px; --r: 2deg; }
+.meme-photo .m-sub { position: absolute; left: 0; right: 0; bottom: 0; padding: 2.2em 14px 10px; background: linear-gradient(transparent, rgba(0, 0, 0, .75)); color: var(--meme-paper); font: 700 var(--l4-size)/var(--l4-lh) var(--person); }
+.meme-news { --x: 50%; --y: 47%; --w: 470px; --r: -1deg; padding: 14px 18px 18px; gap: .35em; }
+.meme-news .m-tag { font-weight: 700; }
+.meme-news strong { font: 700 var(--l3-size)/1.4 var(--person); }
+.meme-shot { --x: 30%; --y: 30%; --w: 300px; --r: 1deg; }
+
+/* TV가 꺼진다: 화면이 위아래에서 닫혀 밝은 가로줄 하나가 되고, 그 줄이 점으로 줄어들며 꺼진 뒤 타이틀이 나온다 */
+#tvoff { position: absolute; inset: 0; z-index: 6; pointer-events: none; visibility: hidden; }
+#tvoff.go { visibility: visible; animation: tv-out var(--tv-off) linear forwards; }
+#tvoff i { position: absolute; left: 0; right: 0; }
+#tvoff .t, #tvoff .b { height: 50.5%; background: #000; transform: scaleY(0); }
+#tvoff .t { top: 0; transform-origin: 50% 0; }
+#tvoff .b { bottom: 0; transform-origin: 50% 100%; }
+#tvoff.go .t, #tvoff.go .b { animation: tv-shut var(--tv-off) cubic-bezier(.7, 0, .9, .5) forwards; }
+#tvoff .l { top: calc(50% - 2px); height: 4px; background: #fff; box-shadow: 0 0 30px 8px rgba(255, 255, 255, .8); opacity: 0; }
+#tvoff.go .l { animation: tv-line var(--tv-off) ease-in forwards; }
+@keyframes tv-shut { 0% { transform: scaleY(0); } 14%, 100% { transform: scaleY(1); } }
+@keyframes tv-line {
+  0% { opacity: 0; transform: none; }
+  8%, 17% { opacity: 1; transform: none; }
+  32% { opacity: 1; transform: scaleX(.006) scaleY(2); }
+  44%, 100% { opacity: 0; transform: scaleX(.006) scaleY(2); }
+}
+@keyframes tv-out { 0%, 68% { opacity: 1; } 100% { opacity: 0; } }
+
+/* ── 타이틀, 마지막 질문 ─────────────────────────── */
+/* 타이틀: 밝은 바탕에 흑백 인물. 가로로 조각나 어긋난 채 가끔 흔들린다 */
+.scene.title { padding: 0; background: var(--paper); color: var(--ink); }
+.figure { position: absolute; inset: 0; }
+.strip {
+  position: absolute; inset: 0;
+  opacity: var(--portrait-show); filter: blur(var(--portrait-blur));
+  background: var(--portrait) 50% calc((var(--eyes-img) * var(--zoom) - var(--eyes)) / (var(--zoom) - 1) * 100%) / auto calc(var(--zoom) * 100%) no-repeat;
+  translate: var(--a) 0;
+}
+/* 필름 입자를 인물과 제목 띠 위에 똑같이 얹는다. 띠만 하얗게 뜨지 않게 */
+.scene.title::after, #closing::after { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; background: var(--noise); mix-blend-mode: multiply; opacity: var(--portrait-grain); }
+.title.on .strip { animation: jit var(--d) steps(1) infinite var(--t); }
+@keyframes jit {
+  0%, 100% { translate: var(--a) 0; }
+  46% { translate: var(--b) 0; }
+  51% { translate: var(--a) 0; }
+  82% { translate: var(--c) 0; }
+  85% { translate: var(--a) 0; }
+}
+/* 눈 자리를 가리는 띠. 제목은 이 안에 놓인다 */
+.band {
+  position: absolute; left: 0; right: 0;
+  top: calc(var(--eyes) * 100% - var(--band-h) / 2); height: var(--band-h);
+  display: grid; place-items: center;
+  background: var(--band-bg);
+}
+/* 제목 글자: 아주 굵은 고딕을 세로로 늘여 좁고 길게 세운다. 한 줄, 먹색 */
+.band .big { display: grid; grid-auto-rows: var(--title-line); row-gap: var(--title-gap); justify-items: center; white-space: nowrap; color: var(--title-ink); }
+.band .big > span {
+  display: block; position: relative;
+  font: var(--title-font);
+  letter-spacing: var(--title-track); margin-right: calc(var(--title-track) * -1);
+  transform: scaleY(var(--title-tall)); transform-origin: 50% 0;
+}
+/* ── 챕터 브릿지: 번호, 말 한 줄, 인물 자막 ── */
+.bridge .l1 { max-width: 13em; }
+.bridge { gap: 1.8rem; --gap: .34s; --base: calc(var(--leave) + .5s); }
+/* 줄이 통째로 나오지 않고 낱말이 나온다. 나오는 방식은 그 말의 감정을 따른다 (content.js의 mood) */
+.bridge .l1[data-at] { opacity: 1; transform: none; filter: none; transition: none; }
+.bridge .w { display: inline-block; opacity: 0; transition: opacity var(--leave) ease, transform var(--leave) ease, filter var(--leave) ease; }
+.bridge .l1.shown .w { opacity: 1; transform: none; filter: none; transition-delay: calc(var(--base) + var(--i) * var(--gap) + var(--hold, 0s)); }
+/* 인물 자막은 말이 다 나온 뒤에 붙는다 */
+.scene.bridge [data-at].shown.late { transition-delay: calc(var(--base) + var(--n) * var(--gap) + var(--tail, .9s)); }
+
+/* 글자 효과에 쓰는 겹침 글자: 같은 글을 같은 자리에 한 겹 더 얹는다 */
+.bridge .l1 { position: relative; }
+.bridge .l1::before, .bridge .l1::after {
+  content: attr(data-text);
+  position: absolute; inset: 0;
+  opacity: 0; pointer-events: none;
+}
+
+/* ── "난 특별하고 싶어." — 남들과 같아지기 싫은 마음 ──
+   한 줄이 흐릿한 데서 또렷하게 올라오지만, 불안해서 가만히 있지 못하고 떤다 */
+.mood-long { --base: calc(var(--leave) + .4s); --gap: .5s; --tail: 1.6s; }
+.mood-long .w { transform: translateY(.32em); filter: blur(12px); }
+.mood-long .w:last-child { --hold: .6s; }
+.mood-long .l1.shown .w {
+  transition-property: opacity, transform, filter; transition-duration: 1.5s; transition-timing-function: var(--ease);
+  animation: tremble .3s steps(1) infinite;
+  animation-delay: calc(var(--i) * -110ms);   /* 낱말마다 엇박으로 */
+}
+.mood-long .l1.shown .w:last-child { animation-duration: .17s; }   /* "싶어."가 가장 심하게 떤다 */
+@keyframes tremble {
+  0%   { translate: calc(var(--fx) * .028em) calc(var(--fx) * -.02em); rotate: calc(var(--fx) * .5deg); }
+  25%  { translate: calc(var(--fx) * -.032em) calc(var(--fx) * .018em); rotate: calc(var(--fx) * -.6deg); }
+  50%  { translate: calc(var(--fx) * .018em) calc(var(--fx) * .03em); rotate: 0deg; }
+  75%  { translate: calc(var(--fx) * -.024em) calc(var(--fx) * -.028em); rotate: calc(var(--fx) * .7deg); }
+}
+
+/* ── "너네가 소비하고 있는거 다 비주류에서 나오는거야" — 내려다보며 가르치는 말 ──
+   낱말이 위에서 하나씩 내리꽂히고, 꽂힐 때마다 화면이 울린다.
+   다 꽂힌 글은 보는 사람 위로 기울어 점점 덮쳐 오고, 신호가 깨지듯 지지직거린다 */
+.mood-snap { --gap: .3s; --tail: .6s; --push: 1.07; }
+.bridge.mood-snap .l1[data-at] { transform: perspective(900px) rotateX(-9deg); transform-origin: 50% 100%; }
+.mood-snap .w { transform: translateY(-.25em) scale(1.5); }
+.mood-snap .l1.shown .w { transition-property: opacity, transform; transition-duration: 0s, .13s; transition-timing-function: linear, cubic-bezier(.7, 0, 1, .5); }
+.mood-snap.on > .l1.shown {
+  animation:
+    push 14s linear forwards,
+    quake .3s steps(1) var(--n) calc(var(--base) + .11s),                       /* 낱말이 꽂힐 때마다 */
+    jolt 5.4s steps(1) infinite calc(var(--base) + var(--n) * var(--gap) + .4s);  /* 그 뒤로는 이따금 튄다 */
+}
+.mood-snap .l1.shown::before { color: var(--fx-tint); animation: tear-a 5.4s steps(1) infinite calc(var(--base) + var(--n) * var(--gap)); }
+.mood-snap .l1.shown::after { animation: tear-b 6.6s steps(1) infinite calc(var(--base) + var(--n) * var(--gap)); }
+@keyframes quake {
+  0%   { translate: 0 calc(var(--fx) * .11em); }
+  18%  { translate: calc(var(--fx) * -.05em) calc(var(--fx) * -.06em); }
+  36%  { translate: calc(var(--fx) * .04em) calc(var(--fx) * .035em); }
+  54%  { translate: calc(var(--fx) * -.02em) calc(var(--fx) * -.015em); }
+  72%  { translate: 0 0; }
+}
+@keyframes jolt {
+  0%, 9%, 49%, 73% { translate: 0 0; }
+  3%  { translate: calc(var(--fx) * .07em) 0; }
+  5%  { translate: calc(var(--fx) * -.06em) calc(var(--fx) * .015em); }
+  7%  { translate: calc(var(--fx) * .03em) 0; }
+  45% { translate: calc(var(--fx) * -.1em) 0; }
+  47% { translate: calc(var(--fx) * .05em) 0; }
+  71% { translate: calc(var(--fx) * .04em) calc(var(--fx) * -.025em); }
+}
+/* 글자의 가로 띠 하나가 옆으로 찢겨 나갔다 돌아온다 */
+@keyframes tear-a {
+  0%, 9%, 49%, 75%, 100% { opacity: 0; }
+  3%  { opacity: var(--fx); translate: -.1em 0; clip-path: inset(8% 0 62% 0); }
+  5%  { opacity: var(--fx); translate: .14em 0; clip-path: inset(58% 0 12% 0); }
+  7%  { opacity: var(--fx); translate: -.06em 0; clip-path: inset(34% 0 40% 0); }
+  45% { opacity: var(--fx); translate: .18em 0; clip-path: inset(42% 0 30% 0); }
+  47% { opacity: var(--fx); translate: -.12em 0; clip-path: inset(70% 0 4% 0); }
+  71% { opacity: var(--fx); translate: .08em 0; clip-path: inset(18% 0 66% 0); }
+  73% { opacity: var(--fx); translate: -.16em 0; clip-path: inset(50% 0 26% 0); }
+}
+@keyframes tear-b {
+  0%, 6%, 38%, 64%, 100% { opacity: 0; }
+  2%  { opacity: calc(var(--fx) * .8); translate: .12em .02em; clip-path: inset(22% 0 52% 0); }
+  4%  { opacity: calc(var(--fx) * .8); translate: -.16em 0; clip-path: inset(76% 0 2% 0); }
+  34% { opacity: calc(var(--fx) * .8); translate: -.1em -.02em; clip-path: inset(2% 0 78% 0); }
+  36% { opacity: calc(var(--fx) * .8); translate: .22em 0; clip-path: inset(46% 0 38% 0); }
+  62% { opacity: calc(var(--fx) * .8); translate: -.2em 0; clip-path: inset(60% 0 22% 0); }
+}
+
+/* ── "내가 좋으면 그만이야" — 남이 뭐라든 상관없는 말 ──
+   아무 예고 없이 툭 던져진다. 반듯하게 서지도 않고 비스듬히 돌아선 채,
+   읽든 말든 화면 밖으로 천천히 흘러가며 흐려진다. 붙잡지 않는다 */
+.mood-calm { --gap: 0s; --tail: 1.4s; --push: .96; }
+.bridge.mood-calm .l1[data-at] { transform: rotate(-2deg); }
+.mood-calm .l1.shown .w { transition-property: opacity; transition-duration: .25s; transition-timing-function: linear; }
+.mood-calm.on > .l1.shown { animation: push 16s linear forwards, away 16s linear forwards calc(var(--base) + 1.4s); }
+.mood-calm.on > .late.shown { animation: push 16s linear forwards, away 16s linear forwards calc(var(--base) + 2.6s); }
+@keyframes away {
+  from { translate: 0 0; filter: blur(0); opacity: 1; }
+  to   { translate: calc(var(--fx) * 1.3em) calc(var(--fx) * .2em); filter: blur(calc(var(--fx) * 3px)); opacity: .7; }
+}
+
+/* ── "사람들이 많이 들으면 그 곡의 가치가 떨어지는 것 같아요" — 흔해지면 값이 떨어진다 ──
+   한 줄이 또렷하게 나온 뒤, 똑같은 말이 곁에 하나둘 겹쳐 늘어난다. 늘어날수록 원래의 말은 흐려지며 가라앉는다 */
+.mood-drop { --gap: .14s; --tail: 1.2s; --after: calc(var(--base) + var(--n) * var(--gap) + 1s); }
+.mood-drop .l1.shown .w { transition-duration: .5s; }
+.mood-drop.on > .l1.shown { animation: devalue 9s ease-in forwards var(--after); }
+.mood-drop .l1::before, .mood-drop .l1::after { color: var(--bg); }   /* 겹친 말은 원래 말이 흐려져도 따라 흐려지지 않는다 */
+.mood-drop .l1.shown::before { animation: copy-a 9s ease-out forwards var(--after); }
+.mood-drop .l1.shown::after { animation: copy-b 9s ease-out forwards calc(var(--after) + 1.6s); }
+@keyframes devalue { to { color: color-mix(in srgb, currentColor calc(100% - var(--fx) * 110%), transparent); translate: 0 calc(var(--fx) * .5em); } }
+@keyframes copy-a { from { opacity: 0; translate: 0 0; } to { opacity: calc(var(--fx) * .7); translate: calc(var(--fx) * -.9em) calc(var(--fx) * -.55em); } }
+@keyframes copy-b { from { opacity: 0; translate: 0 0; } to { opacity: calc(var(--fx) * .7); translate: calc(var(--fx) * 1em) calc(var(--fx) * .6em); } }
+
+/* ── "수많은 개미들 중 한 마리가 되는 느낌이에요" — 무리 속의 하나가 된다 ──
+   한 줄이 제 크기로 나온 뒤, 같은 말이 화면에 계속 놓여 그 한 줄을 알아볼 수 없게 된다 */
+.mood-ant { --gap: .12s; --tail: 1s; }
+.mood-ant .l1.shown .w { transition-duration: .4s; }
+/* 말이 다 나오면 같은 말이 하나씩 화면 여기저기에 놓인다. 처음 한 줄은 그대로 있지만 그 사이에 묻혀 읽을 수 없게 된다 */
+.bridge .swarm {
+  position: absolute; inset: 0; max-width: none; overflow: hidden; pointer-events: none;
+  display: grid; grid-template-columns: var(--cell); gap: .7em; place-content: center;
+}
+.swarm span { opacity: 0; }
+.swarm .mine { visibility: hidden; }   /* 처음 한 줄이 서 있는 칸 */
+.mood-ant.on .swarm span { animation: crowd .5s ease forwards calc(var(--base) + var(--n) * var(--gap) + .8s + var(--i) * var(--every)); }
+.mood-ant { --every: .45s; --cell: min(13em, calc(100vw - 2 * var(--pad))); }   /* 다음 문장이 놓이기까지의 간격 */
+@keyframes crowd { to { opacity: 1; } }
+
+/* ── 인물 소개 ─────────────────────────────────── */
+.about p { max-width: var(--measure); text-align: left; }
+
+/* 뜻풀이가 달린 낱말: 평소에는 점선 밑줄만 있고, 마우스를 올리거나 누르면 바로 위에 뜻이 뜬다 */
+.term { position: relative; cursor: help; outline: none; border-bottom: 1px dotted currentColor; }
+.term::after {
+  content: attr(data-def);
+  position: absolute; left: 50%; bottom: calc(100% + .5em); translate: calc(-50% + var(--shift, 0px)) 0; z-index: 3;
+  width: max-content; max-width: min(21em, calc(100vw - 24px)); padding: .6em .9em;
+  background: var(--black); color: var(--bg);
+  font: var(--l5-weight) var(--l5-size)/1.6 var(--meta); text-align: left; text-wrap: pretty;
+  display: none; pointer-events: none;   /* 숨겨 둘 때는 자리도 차지하지 않는다 (화면 밖으로 삐져나가 가로 스크롤을 만들지 않게) */
+}
+@keyframes tip { from { opacity: 0; translate: calc(-50% + var(--shift, 0px)) .3em; } }
+/* 마우스가 있는 화면: 올렸을 때만 (눌러도 남아 있지 않는다). 손으로 누르는 화면: 눌렀을 때만, 다른 데를 누르면 닫힌다 */
+@media (hover: hover) { .term:hover::after, .term:focus-visible::after { display: block; animation: tip .2s ease; } }
+@media (hover: none) { .term:focus::after { display: block; animation: tip .2s ease; } }
+
+/* ── 대화: 질문은 왼쪽, 답은 오른쪽. 위에서 아래로 쌓인다 ── */
+.talk {
+  justify-content: flex-start;
+  padding-top: 0;
+  padding-bottom: 0;
+  text-align: left;
+  /* 쌓인 말이 넘치면 위의 것부터 밀려 올라가 흐려진다 */
+  -webkit-mask-image: linear-gradient(to bottom, transparent 3vh, #000 20vh);
+  mask-image: linear-gradient(to bottom, transparent 3vh, #000 20vh);
+}
+.track {
+  position: relative;
+  width: min(100%, var(--talk-width));
+  display: flex;
+  flex-direction: column;
+  gap: 2.2rem;
+  padding-top: 24vh;
+  transition: transform var(--follow) cubic-bezier(.3, .7, .2, 1);
+  will-change: transform;
+}
+.q, .a { max-width: min(var(--measure), 62%); }
+.q { align-self: flex-start; font-weight: var(--q-weight); }
+.a { align-self: flex-end; font-weight: var(--a-weight); }
+/* 짧은 글은 줄 길이를 고르게 나눈다: 끝줄에 한두 낱말만 남거나 형광펜 친 말이 줄 끝에서 갈리지 않게 */
+.talk p, .crew p, .intro-cut p { text-wrap: balance; }
+.a + .a { margin-top: -1rem; }   /* 같은 사람이 이어서 한 말 */
+/* 가까이서의 초점: 지금 하는 말만 선명하고 지난 말은 흐리다 */
+.talk [data-at].shown:not(.now) { opacity: var(--past); filter: blur(1.2px); }
+
+/* ── 제작진의 말: 빈 화면 가운데에 혼자 뜬다 ── */
+.crew p { max-width: 24em; }
+
+/* ── 마지막 질문: 타이틀과 같은 글자 (아주 굵은 고딕을 세로로 늘여 세운다). 얼굴 그림은 쓰지 않는다 ── */
+.final .big-line {
+  font: 400 var(--final-size)/1.1 'Black Han Sans', var(--person);
+  letter-spacing: var(--title-track);
+  text-wrap: balance;
+  scale: 1 var(--final-tall);
+}
+
+/* ── 그들이 홍대병이 된 이유: 겉의 말을 지우개로 지우면 속의 말이 드러나고, 그 아래로 본문이 쌓인다 ── */
+/* 마지막 질문 앞의 두 문장: 가운데에 한 줄씩 */
+.ask { text-align: center; }
+.ask p { max-width: 40em; margin-inline: auto; text-wrap: balance; word-break: keep-all; }
+.ask p + p { margin-top: 1.6rem; }
+.heading h2 { letter-spacing: var(--heading-track); }   /* 구간 제목: 글자는 그대로, 자간만 좁힌다 */
+.insight {
+  justify-content: flex-start; padding-top: 0; padding-bottom: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 3vh, #000 20vh);
+  mask-image: linear-gradient(to bottom, transparent 3vh, #000 20vh);
+}
+/* 전부 화면 가운데에 놓는다. 본문은 가운데 놓인 단 안에서 왼쪽부터 읽는다 */
+.insight .track { width: min(100%, calc(var(--l1-size) * 14)); gap: 1.4rem; align-items: center; }
+.insight .track > p { width: min(100%, calc(var(--l3-size) * 30)); text-align: left; }
+.insight .top { display: grid; justify-items: center; gap: 1.1rem; width: 100%; text-align: center; margin-bottom: .6rem; }
+/* 혼자 선 인용: 대화의 답과 같은 글꼴, 문단보다 들여 쓴다 */
+.insight .pull { font-weight: var(--a-weight); padding-left: 1.2em; }
+/* 본문은 속의 말이 다 드러난 뒤에 나온다. 손으로 다 지웠으면 스크롤하지 않아도 첫 문단이 나온다 */
+.insight:not(.erased) .track > p[data-at] { opacity: 0; }
+.insight.erased .track > p[data-at='1'] { opacity: 1; transform: none; filter: none; transition: opacity var(--appear) var(--ease) .5s, transform var(--appear) var(--ease) .5s, filter var(--appear) var(--ease) .5s; }
+
+/* 겉의 말과 속의 말: 같은 자리, 같은 크기, 같은 굵기로 겹쳐 놓는다 (주제문처럼 가장 크고 가장 굵게).
+   겉은 흐린 남의 목소리, 속은 또렷한 본인의 목소리 */
+.rub { position: relative; display: grid; width: 100%; cursor: var(--eraser-cursor), grab; touch-action: none; -webkit-user-select: none; user-select: none; outline-offset: 10px; }
+.rub > p { grid-area: 1 / 1; align-self: center; text-wrap: balance; letter-spacing: -.02em; }
+.rub .surface { color: var(--pencil); }
+.rub .inner { visibility: hidden; }
+.rub.armed .surface, .rub.armed .inner { visibility: visible; -webkit-text-fill-color: transparent; }   /* 지우는 동안 글은 캔버스가 그린다 */
+.rub canvas { position: absolute; pointer-events: none; }
+.rub.done { cursor: auto; touch-action: auto; -webkit-user-select: auto; user-select: auto; }
+.rub.done .surface { visibility: hidden; }
+.rub.done .inner { visibility: visible; -webkit-text-fill-color: currentColor; animation: settle 1.2s ease; }
+@keyframes settle { from { opacity: 0; } }   /* 캔버스의 글이 사라지는 동안 진짜 글이 같은 자리에서 올라온다 (튀지 않게) */
+.rub.done canvas { opacity: 0; transition: opacity 1.2s ease; }
+.rub .then { opacity: 0; }
+.rub.done .then { opacity: 1; transition: opacity var(--appear) var(--ease) .9s; }
+/* 속의 말이 드러나면 화면이 천천히 어두워진다 */
+#stage:has(.insight.on) { transition-duration: 1.8s; }
+/* 안내: 겉의 말 아래에 뜬다. 지우고 나면 사라진다 */
+.insight .guide { opacity: var(--guide); transition: opacity var(--leave) ease; animation: blink 1.8s ease-in-out infinite; }
+@keyframes blink { 50% { opacity: calc(var(--guide) * .25); } }
+/* 문지르기 시작하면 안내는 사라진다 */
+.insight.rubbing .guide, .insight.erased .guide { opacity: 0; animation: none; }
+@media (prefers-reduced-motion: reduce) { .insight .guide { animation: none; } }
+
+/* ── 2챕터 멀리서의 글: 보통의 글처럼 스크롤해서 읽는다 ── */
+#essay { padding: 22vh var(--pad) 30vh; }
+#essay:empty { display: none; }
+#essay > * { max-width: calc(var(--l3-size) * 30); margin-inline: auto; }
+#essay h2 { margin-top: 5.5rem; margin-bottom: 1.6rem; }
+#essay h2:first-child { margin-top: 0; }
+#essay p { margin-top: 1.5rem; }
+#essay h2 + p { margin-top: 0; }
+/* 용어 사진: 흑백 사진 두 장을 나란히, 아래에 낱말과 뜻 */
+.pics { display: grid; grid-template-columns: repeat(auto-fit, minmax(0, 1fr)); gap: 1.4rem; margin-top: 2.6rem; margin-bottom: 2.6rem; }
+.pics figure { margin: 0; }
+.pics img { display: block; width: 100%; aspect-ratio: 4 / 5; object-fit: cover; filter: grayscale(1); }
+.pics figcaption { margin-top: .7rem; }
+.pics figcaption p { margin-top: 0; }
+.pics figcaption .l5 { margin-top: .2rem; opacity: .75; }
+#essay .chart, #essay .flow, #essay .map { margin-top: 2.6rem; margin-bottom: 2.6rem; }
+/* 본문 사이의 막대그래프: 숫자를 길이로 보여 준다. 화면에 들어오면 막대가 자란다 */
+
+.chart { display: grid; gap: .7rem; padding: 1.3rem 0; border-block: 1px solid var(--line-soft); }
+.chart figcaption { opacity: .7; margin-bottom: .3rem; }
+.chart .row { display: grid; grid-template-columns: minmax(0, 11em) minmax(0, 1fr) 5.2em; align-items: center; gap: .9rem; }
+.chart .row > :last-child { text-align: right; white-space: nowrap; }
+.chart .rail { display: block; height: var(--bar-h); }
+.chart .fill { display: block; height: 100%; width: calc(var(--v) * 100%); min-width: 2px; background: var(--ink); opacity: .32; transform: scaleX(0); transform-origin: 0 50%; transition: transform var(--leave) ease; }
+.chart .row:first-of-type .fill { opacity: .85; }
+.chart.shown .fill { transform: none; transition: transform 1.1s var(--ease) .35s; }
+/* 관계도: 먹색 삽화 조각과 낱말을 빨간 가는 선으로 잇는다 */
+.map { padding: 1.3rem 0 1.5rem; border-block: 1px solid var(--line-soft); }
+.map figcaption { opacity: .7; margin-bottom: 1.4rem; }
+.board { position: relative; width: 100%; aspect-ratio: 1 / calc(var(--ratio) * var(--map-tall, 1)); }
+.wires, .wires svg { position: absolute; inset: 0; width: 100%; height: 100%; }
+.wires line { stroke: var(--wire); stroke-width: 1; opacity: 0; transition: opacity var(--leave) ease; }
+.map.shown .wires line { opacity: .75; transition: opacity 1.2s ease .4s; }
+.node { position: absolute; translate: -50% -50%; display: grid; justify-items: center; gap: .15rem; width: max-content; max-width: 28%; text-align: center; background: var(--bg); padding: .2rem .35rem; }
+.node .pic { display: block; width: var(--tile); height: var(--tile); margin-bottom: .3rem; background: var(--bg); outline: 1px solid var(--line-soft); }
+.node .pic img { display: block; width: 100%; height: 100%; object-fit: cover; filter: grayscale(1) contrast(1.1); mix-blend-mode: multiply; }
+.node span.l5 { opacity: .6; }
+.node.note strong { color: var(--wire); font-weight: 600; }
+.node.hub { width: calc(var(--tile) * .8); height: calc(var(--tile) * .8); padding: 0; place-content: center; border-radius: 50%; background: var(--wire); color: var(--bg); }
+.tag { position: absolute; translate: -50% -50%; padding: 0 .35em; background: var(--bg); color: var(--wire); }
+
+/* 변화의 흐름: 픽토그램, 때, 이름, 한 줄 설명. 단계 사이에 화살표 */
+.flow { padding: 1.3rem 0 1.5rem; border-block: 1px solid var(--line-soft); }
+.flow figcaption { opacity: .7; margin-bottom: 1.2rem; }
+.flow ol { list-style: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 2.4rem; }
+.flow li { position: relative; display: grid; gap: .3rem; align-content: start; }
+.flow img { display: block; width: auto; height: var(--pict); max-width: 100%; object-fit: contain; object-position: 0 100%; margin-bottom: .6rem; mix-blend-mode: multiply; opacity: .88; }
+.flow .when { opacity: .6; }
+.flow .what { opacity: .8; }
+.flow:not(.list) li + li::before { content: '→'; position: absolute; left: -1.75rem; top: calc(var(--pict) / 2 - .6em); font: var(--l4-weight) var(--l4-size)/1.2 var(--meta); opacity: .5; }
+
+
+/* ── 닫는 화면: 타이틀 그래픽이 다시 나오고, 조각이 맞춰지며 제목이 사라져 얼굴이 보인다 ── */
+/* ── 맺는 말: 글이 끝나면 빈 화면이 되고, 말이 한 문장씩 천천히 떠오른다 ── */
+#last-words { height: 220vh; background: var(--paper); color: var(--ink); }
+#last-words .hold { position: sticky; top: 0; height: 100vh; height: 100svh; display: grid; place-items: center; padding: var(--pad); }
+#last-words p { max-width: 26em; text-align: center; }
+#last-words span { display: block; text-wrap: balance; word-break: keep-all; opacity: 0; transition: opacity .6s ease; }
+#last-words span + span { margin-top: 1.6em; }
+#last-words.shown span { opacity: 1; transition: opacity var(--words-fade) ease calc(var(--words-wait) + var(--i) * var(--words-gap)); }
+#closing { position: relative; height: 100vh; height: 100svh; overflow: hidden; background: var(--paper); color: var(--ink); }
+/* 어긋났던 조각이 위에서부터 차례로 제자리에 맞춰지고, 제목 띠가 걷히면서 흐림이 풀린다 */
+#closing .strip { transition: translate var(--leave) ease, filter var(--leave) ease, opacity var(--leave) ease; }
+#closing.shown .strip {
+  translate: 0 0; filter: none; opacity: 1;
+  transition: translate 1.4s var(--ease) calc(var(--mend) + var(--i) * .12s), filter 2.2s ease calc(var(--mend) + 2.4s), opacity 2.2s ease calc(var(--mend) + 2.4s);
+}
+#closing .band { transition: opacity var(--leave) ease; }
+#closing.shown .band { opacity: 0; transition: opacity 1.8s ease calc(var(--mend) + 2.4s); }
+#closing { --mend: 1.2s; }   /* 타이틀 그대로 보여 주다가 맞춰지기 시작하는 때 */
+
+/* ── 모바일: 대화를 좌우로 나누기 어려우니 질문은 왼쪽 정렬, 답은 들여 쓴다 ── */
+@media (max-width: 768px) {
+  .memes .say-0 { left: var(--pad); top: 11%; }
+  .memes .say-1 { right: var(--pad); bottom: 9%; }
+  .meme-post { --x: 4%; --y: 21%; --w: 56vw; padding: 10px 11px 12px; }
+  .meme-card { --x: 34%; --y: 37%; --w: 62vw; padding: 14px 10px; }
+  .meme-photo { --x: 5%; --y: 52%; --w: 44vw; }
+  .meme-news { --x: 24%; --y: 68%; --w: 72vw; padding: 10px 12px 12px; }
+  .q, .a { max-width: 100%; align-self: flex-start; }
+  .a { margin-left: 2.2em; }
+  .track { gap: 1.7rem; padding-top: 18vh; }
+  .chart .row { grid-template-columns: 1fr auto; gap: .2rem .9rem; }
+  .chart .row > :first-child { grid-column: 1 / -1; }
+  :root { --tile: 46px; --map-tall: 1.4; }   /* 좁은 화면에서는 관계도를 세로로 더 길게 편다 */
+  .node { max-width: 31%; }
+  .flow ol { grid-auto-flow: row; gap: 1.6rem; }
+  .flow li { grid-template-columns: var(--pict) 1fr; column-gap: 1rem; }
+  .flow li img { grid-row: 1 / span 3; width: var(--pict); object-position: 50% 50%; margin: 0; }
+  .flow:not(.list) li + li::before { content: '↓'; left: calc(var(--pict) / 2 - .4em); top: -1.35rem; }
+  #where { bottom: 18px; }
+  :root { --bars: 7vh; }
+  #row { padding-top: 44vh; }
+  :root { --face-size: 92vh; }
+  .face.right { right: calc(var(--face-size) * -.42); }
+  .face.left { left: calc(var(--face-size) * -.42); }
+  .scene { padding-block: 7vh; }
+}
+
+/* ── 움직임을 줄이도록 설정한 사용자: 전환 효과 없이 바로 바뀐다 ── */
+@media (prefers-reduced-motion: reduce) {
+  .title.on .strip { animation: none; }
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+  [data-at], #essay > *, .scene.leaving { transform: none; filter: none; }
+}
