@@ -277,7 +277,8 @@ C.interviews.forEach((iv, idx) => {
 
 // 1챕터 가까이서 — 그들이 홍대병이 된 이유 (아직 마지막 사람 곁에 있다)
 const last = C.interviews.length - 1;
-scene('heading', '', 1, '', last, [at(0, el('h2', 'l2 author', C.insights.heading))]);
+// 인터뷰가 모두 끝난 뒤: 제작진의 말이 한 덩어리씩 천천히 떠오른다
+for (const s of C.afterInterviews) scene('crew slow', '', 1, '', last, [at(0, text('l2 author', s))]);
 // 한 항목: 겉의 말이 크게 떠 있고, 지우개로 문질러 지우면 같은 자리에 속의 말이 드러난다. 다 드러나면 본문이 나온다
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const HALF = .42;   // 겉의 말이 놓인 자리를 이만큼 지우면 나머지는 저절로 걷힌다 (글자 높이를 다 덮지 않아도 되게 절반보다 조금 낮게)
@@ -563,11 +564,12 @@ stage.append(scan, ...bars, reel, flashEl, tv);   // 장면들 위에 덮인다
 
 // ── 단계: 장면들을 한 줄로 편다 ─────────────────────
 // 오래 보여 줄 장면(타이틀, 브릿지, 타자로 찍히는 컷)은 스크롤을 더 해야 넘어간다: 마지막 단계를 hold번 더 붙든다
-const HOLD = { title: 2, bridge: 2, typed: 1, memes: 1 };
+// 오래 보여야 하는 화면은 들어선 뒤 이 시간(ms) 동안 스크롤해도 넘어가지 않는다. 넘기는 데 필요한 스크롤 양은 모든 화면이 같다
+const HOLD = { title: 3000, bridge: 4000, typed: 2500, memes: 2500 };
 for (const s of scenes) s.hold = s.title ? HOLD.title : s.bridge ? HOLD.bridge : s.el.querySelector('.typed') ? HOLD.typed : s.el.classList.contains('memes') ? HOLD.memes : 0;
-const steps = scenes.flatMap(s => Array.from({ length: s.steps + s.hold }, (_, k) => ({ s, k: Math.min(k, s.steps - 1) })));
-const SLOW = .7;   // 한 단계를 넘기는 데 필요한 스크롤 (화면 높이의 몇 배). 키우면 덜 민감해진다
-let LOCK = 4000;   // 브릿지에 들어선 뒤 이 시간(ms) 동안은 스크롤해도 다음으로 넘어가지 않는다. 글자 효과를 볼 시간
+const steps = scenes.flatMap(s => Array.from({ length: s.steps }, (_, k) => ({ s, k })));
+const SLOW = 1.1;   // 한 단계를 넘기는 데 필요한 스크롤 (화면 높이의 몇 배). 키우면 덜 민감해진다
+let LOCK = 1;   // 0으로 두면 시간 잠금을 끈다 (확인할 때)
 let lockUntil = 0, lockAt = -1;
 let STEP = 0;      // 한 단계에 해당하는 스크롤 길이(px)
 let now = -1;      // 지금 단계
@@ -607,7 +609,7 @@ function show(i) {
     faces.forEach(f => f.classList.toggle('on', f.who === s.face && f.ghost === (s.tone === 'dark')));
     stage.classList.toggle('tv', s.tv);   // 인트로: TV 화면
     shots.forEach(e => e.classList.toggle('on', e.of === s));
-    if (s.bridge) { lockUntil = performance.now() + LOCK; lockAt = steps.findLastIndex(x => x.s === s); }
+    if (s.hold) { lockUntil = performance.now() + s.hold; lockAt = steps.findLastIndex(x => x.s === s); }
     if (prev?.tv && s.title) tvOff();     // 인트로에서 타이틀로: TV가 꺼진다
     else if (s.cine && prev) flash();   // 컷이 바뀌는 순간
     // 현재 위치 표시도 사라졌다가 바뀌어 나온다
@@ -643,7 +645,7 @@ function follow(s, k, f = 0) {
 function onScroll() {
   let i = clamp(Math.floor(scrollY / STEP), 0, steps.length - 1);
   // 브릿지에 막 들어섰으면 그 안에 붙들어 둔다
-  if (LOCK && i > lockAt && cur?.bridge && performance.now() < lockUntil) { i = lockAt; scrollTo(0, (lockAt + 1) * STEP - 2); }
+  if (LOCK && i > lockAt && cur?.hold && performance.now() < lockUntil) { i = lockAt; scrollTo(0, (lockAt + 1) * STEP - 2); }
   // 빠르게 넘기다가 브릿지를 통째로 건너뛰지 않게, 지나가는 길에 브릿지가 있으면 거기서 멈춘다
   else if (LOCK && now >= 0 && i > now) {
     for (let j = now + 1; j <= i; j++) if (steps[j].s.bridge && steps[j].s !== cur) { i = j; scrollTo(0, j * STEP + 2); break; }
@@ -662,7 +664,7 @@ function onScroll() {
 }
 function layout() {
   const keep = now;
-  STEP = Math.max(420, innerHeight * SLOW);
+  STEP = Math.max(640, innerHeight * SLOW);
   film.style.height = `${steps.length * STEP + innerHeight}px`;
   if (keep > 0 && scrollY < steps.length * STEP) scrollTo(0, keep * STEP + 2);
   now = -1;

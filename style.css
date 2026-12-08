@@ -99,6 +99,7 @@
   --talk-width: 1040px;    /* 대화가 놓이는 폭 */
 
   /* 움직임 */
+  --appear-slow: 2.6s;     /* 인터뷰가 끝난 뒤 제작진의 말이 나타나는 시간 */
   --appear: .9s;           /* 글이 나타나는 시간: 아래에서 조금 올라오며 또렷해진다 */
   --leave: .45s;           /* 글이 사라지는 시간: 조금 떠오르며 흐려진다 */
   --rise: 14px;            /* 나타나고 사라질 때 움직이는 거리 */
@@ -654,6 +655,9 @@ body::before { opacity: var(--grain); mix-blend-mode: multiply; animation: grain
 
 /* ── 제작진의 말: 빈 화면 가운데에 혼자 뜬다 ── */
 .crew p { max-width: 24em; }
+/* 인터뷰가 끝난 뒤의 제작진의 말: 더 천천히 떠오른다 */
+.crew.slow { --appear: var(--appear-slow); }
+.crew.slow p { word-break: keep-all; }
 
 /* ── 마지막 질문: 타이틀과 같은 글자 (아주 굵은 고딕을 세로로 늘여 세운다). 얼굴 그림은 쓰지 않는다 ── */
 .final .big-line {
